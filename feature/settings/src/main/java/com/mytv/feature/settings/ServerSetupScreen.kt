@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ServerSetupScreen(
     onDone: () -> Unit,
+    isFirstRun: Boolean = false,
 ) {
     val context = LocalContext.current
     val configStore = remember(context) { ServerConfigStore(context) }
@@ -59,6 +60,10 @@ fun ServerSetupScreen(
     var password by remember { mutableStateOf(savedConfig?.password.orEmpty()) }
     var rootPath by remember { mutableStateOf(savedConfig?.rootPath ?: "/") }
     var tested by remember { mutableStateOf(false) }
+
+    fun markUntested() {
+        tested = false
+    }
 
     val addressFocus = remember { FocusRequester() }
 
@@ -77,7 +82,11 @@ fun ServerSetupScreen(
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "通过 OpenList 挂载你的网盘。保存并测试成功后即可开始扫描媒体库。",
+            if (isFirstRun) {
+                "首次使用请先连接 OpenList。填写地址并测试通过后即可进入应用。"
+            } else {
+                "通过 OpenList 挂载你的网盘。保存并测试成功后即可开始扫描媒体库。"
+            },
             color = MyTvColors.TextMuted,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -94,27 +103,27 @@ fun ServerSetupScreen(
             )
             TvInputField(
                 value = baseUrl,
-                onValueChange = { baseUrl = it },
+                onValueChange = { baseUrl = it; markUntested() },
                 label = "服务器地址",
                 fieldModifier = Modifier.focusRequester(addressFocus),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 TvInputField(
                     value = username,
-                    onValueChange = { username = it },
-                    label = "用户名（可选）",
+                    onValueChange = { username = it; markUntested() },
+                    label = "用户名",
                     modifier = Modifier.weight(1f),
                 )
                 TvInputField(
                     value = password,
-                    onValueChange = { password = it },
-                    label = "密码（可选）",
+                    onValueChange = { password = it; markUntested() },
+                    label = "密码",
                     modifier = Modifier.weight(1f),
                 )
             }
             TvInputField(
                 value = rootPath,
-                onValueChange = { rootPath = it },
+                onValueChange = { rootPath = it; markUntested() },
                 label = "默认路径",
             )
 
@@ -134,7 +143,7 @@ fun ServerSetupScreen(
                     onClick = {
                         scope.launch {
                             viewModel.testConnection(baseUrl, username, password, rootPath)
-                            tested = uiState is SettingsUiState.Success
+                            tested = viewModel.uiState.value is SettingsUiState.Success
                         }
                     },
                     enabled = uiState !is SettingsUiState.Loading,

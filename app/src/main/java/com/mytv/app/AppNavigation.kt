@@ -22,8 +22,8 @@ sealed interface Screen {
 }
 
 @Stable
-class AppNavigator {
-    private val _stack = mutableStateListOf<Screen>(Screen.Home)
+class AppNavigator(start: Screen = Screen.Home) {
+    private val _stack = mutableStateListOf(start)
     val stack: List<Screen> get() = _stack
     val current: Screen get() = _stack.last()
 

@@ -69,7 +69,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(colorScheme = MyTvColorScheme) {
-                val navigator = remember { AppNavigator() }
+                val context = LocalContext.current
+                val startScreen = remember(context) {
+                    val config = ServerConfigStore(context).load()
+                    if (config?.baseUrl.isNullOrBlank()) Screen.ServerSetup else Screen.Home
+                }
+                val navigator = remember { AppNavigator(startScreen) }
 
                 BackHandler {
                     navigator.onBackPressed(onExit = { finish() })
@@ -78,7 +83,6 @@ class MainActivity : ComponentActivity() {
                 val screen = navigator.current
 
                 // 共享数据库 / LibraryViewModel（PlayerScreen 进度回写 + MainScaffold 数据源）
-                val context = LocalContext.current
                 val scope = rememberCoroutineScope()
                 val database = remember { AppDatabase.getInstance(context) }
                 val libraryViewModel = remember { LibraryViewModel(database.mediaDao()) }
@@ -110,6 +114,7 @@ class MainActivity : ComponentActivity() {
                     }
                     Screen.ServerSetup -> ServerSetupScreen(
                         onDone = { navigator.resetToHome() },
+                        isFirstRun = navigator.stack.size == 1,
                     )
                     is Screen.TmdbMatch -> TmdbMatchScreen(
                         fileName = screen.fileName,
