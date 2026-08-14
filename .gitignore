@@ -1,0 +1,55 @@
+# Gradle / Android build outputs
+.gradle/
+**/build/
+.externalNativeBuild/
+.cxx/
+
+# Local Android configuration
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# Local secrets
+secrets.properties
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Root local databases and exports
+/*.db
+/*.db-*
+/*.sqlite
+/*.sqlite-*
+/*.csv
+/enc.bin
+/url*.txt
+
+# Root temporary/debug files
+/.tmp*
+/ui_tmp.xml
+/0
+/nul
+
+# Root debug screenshots only; does not ignore src/main/res images
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+
+# Local / internal docs (not for the public repo)
+/docs/
+
+# Local media-library dump scripts
+/export_csv.py
+/gen_raw_csv.py
+
+# OS files
+.DS_Store
+Thumbs.db
