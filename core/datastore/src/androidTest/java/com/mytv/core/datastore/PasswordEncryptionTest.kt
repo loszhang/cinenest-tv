@@ -51,4 +51,19 @@ class PasswordEncryptionTest {
         val plain = "oldPlaintextPassword"
         assertEquals(plain, PasswordEncryption.decrypt(plain))
     }
+
+    @Test
+    fun newCiphertextUsesV2Prefix() {
+        val encrypted = PasswordEncryption.encrypt("password")
+        assertEquals(true, encrypted.startsWith("v2:"))
+    }
+
+    @Test
+    fun samePlaintextProducesDifferentCiphertext() {
+        val first = PasswordEncryption.encrypt("same-password")
+        val second = PasswordEncryption.encrypt("same-password")
+        assertNotEquals(first, second)
+        assertEquals("same-password", PasswordEncryption.decrypt(first))
+        assertEquals("same-password", PasswordEncryption.decrypt(second))
+    }
 }

@@ -52,6 +52,7 @@ import com.mytv.core.designsystem.RowLabel
 import com.mytv.core.designsystem.SecondaryActionButton
 import com.mytv.core.designsystem.SidebarNavItem
 import com.mytv.core.model.ScanProgress
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val DANMAKU_REQUEST_TIMEOUT_MS = 30_000
@@ -310,7 +311,7 @@ private fun OpenListSettings(
             PrimaryActionButton("连接向导", onClick = onOpenSetup)
         }
 
-        RowLabel(ConfigWebServer.statusText())
+        WebConfigPanel()
         if (saveMessage.isNotBlank()) {
             Text(saveMessage, color = MyTvColors.Ok)
         }
@@ -338,6 +339,53 @@ private fun OpenListSettings(
     }
 
     LaunchedEffect(Unit) { firstFocus.requestFocus() }
+}
+
+@Composable
+private fun WebConfigPanel() {
+    val context = LocalContext.current
+    var revision by remember { mutableStateOf(0) }
+    val running = remember(revision) { ConfigWebServer.isRunning() }
+    val pin = remember(revision) { ConfigWebServer.currentPin() }
+    var remaining by remember { mutableStateOf(ConfigWebServer.remainingText()) }
+
+    LaunchedEffect(running, revision) {
+        while (ConfigWebServer.isRunning()) {
+            remaining = ConfigWebServer.remainingText()
+            delay(1_000)
+            if (!ConfigWebServer.isRunning()) {
+                revision++
+                break
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!running) {
+            RowLabel("网页配置默认关闭。开启后在电视上显示 PIN，10 分钟后自动关闭。")
+            SecondaryActionButton(
+                text = "开启网页配置",
+                onClick = {
+                    ConfigWebServer.start(context)
+                    revision++
+                },
+            )
+        } else {
+            Text(
+                "访问 PIN  ${pin ?: "------"}",
+                color = MyTvColors.TextPrimary,
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            RowLabel("${ConfigWebServer.statusText()} · $remaining")
+            SecondaryActionButton(
+                text = "关闭网页配置",
+                onClick = {
+                    ConfigWebServer.stop()
+                    revision++
+                },
+            )
+        }
+    }
 }
 
 @Composable

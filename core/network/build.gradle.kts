@@ -7,6 +7,10 @@ android {
     namespace = "com.mytv.core.network"
     compileSdk = 34
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         minSdk = 24
     }
@@ -23,4 +27,5 @@ android {
 dependencies {
     implementation(project(":core:model"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    testImplementation(libs.junit)
 }

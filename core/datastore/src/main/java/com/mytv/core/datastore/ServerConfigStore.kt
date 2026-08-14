@@ -20,13 +20,16 @@ class ServerConfigStore(context: Context) {
 
         val rawPassword = preferences.getString(KEY_PASSWORD, "") ?: ""
         val password = PasswordEncryption.decrypt(rawPassword)
-
-        return SavedServerConfig(
+        val config = SavedServerConfig(
             baseUrl = preferences.getString(KEY_BASE_URL, "") ?: "",
             rootPath = preferences.getString(KEY_ROOT_PATH, "/") ?: "/",
             username = preferences.getString(KEY_USERNAME, "") ?: "",
             password = password,
         )
+        if (password.isNotEmpty() && PasswordEncryption.needsReencrypt(rawPassword)) {
+            save(config)
+        }
+        return config
     }
 
     fun save(config: SavedServerConfig) {

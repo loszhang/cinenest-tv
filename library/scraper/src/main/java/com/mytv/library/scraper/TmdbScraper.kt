@@ -1,5 +1,6 @@
 package com.mytv.library.scraper
 
+import com.mytv.core.network.AppLog
 import com.mytv.core.network.SimpleHttpClient
 import kotlinx.coroutines.delay
 import org.json.JSONObject
@@ -44,7 +45,7 @@ class TmdbScraper(
                 continue
             }
             if (code == 429) {
-                android.util.Log.e("TmdbScraper", "TMDB 429 rate limited after $attempt tries: $tag")
+                AppLog.e("TmdbScraper", "TMDB 429 rate limited after $attempt tries: $tag")
             }
             return Pair(code, body)
         }
@@ -158,7 +159,7 @@ class TmdbScraper(
                 runtimeMin = runtimeMin,
             )
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLog.e("TmdbScraper", "parse details failed", e)
             null
         }
     }
@@ -197,7 +198,7 @@ class TmdbScraper(
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLog.e("TmdbScraper", "parse search results failed", e)
         }
         return results
     }

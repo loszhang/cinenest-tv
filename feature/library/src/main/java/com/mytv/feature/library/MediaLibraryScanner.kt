@@ -207,7 +207,7 @@ class MediaLibraryScanner(
                 val toDelete = stale.filterNot { it in staleManual }
                 if (toDelete.isNotEmpty()) {
                     withContext(Dispatchers.IO) { dao.deleteByPaths(toDelete) }
-                    android.util.Log.i(
+                    com.mytv.core.network.AppLog.i(
                         "MediaLibraryScanner",
                         "失效清理: 删除 ${toDelete.size} 条不在扫描范围的旧记录（保留 ${stale.size - toDelete.size} 条手动绑定）",
                     )
@@ -363,9 +363,9 @@ class MediaLibraryScanner(
                 }
             } catch (e: Exception) {
                 // 记录失败原因（网络/解析等），便于定位批量失败（如 429 限流、服务器不可达）
-                android.util.Log.e(
+                com.mytv.core.network.AppLog.e(
                     "MediaLibraryScanner",
-                    "匹配失败: ${file.path} 原因=${e.javaClass.simpleName}: ${e.message}",
+                    "匹配失败: ${com.mytv.core.network.LogRedaction.redactPath(file.path)} 原因=${e.javaClass.simpleName}",
                 )
                 if (existing?.tmdbId ?: 0 > 0) {
                     preserved.incrementAndGet()

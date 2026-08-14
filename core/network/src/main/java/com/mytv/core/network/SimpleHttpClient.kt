@@ -62,13 +62,13 @@ object SimpleHttpClient {
                                 getOnce(urlString, headers, timeoutMs)
                             }
                         } catch (e: Exception) {
-                            android.util.Log.e("SimpleHttpClient", "$method request failed", e)
+                            AppLog.e("SimpleHttpClient", "$method ${LogRedaction.redactUrl(urlString)} failed", e)
                             Pair(-1, networkErrorMessage(e))
                         }
                     }
                 }
             } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-                android.util.Log.e("SimpleHttpClient", "$method timeout (${timeoutMs + 5_000}ms): $urlString")
+                AppLog.e("SimpleHttpClient", "$method timeout: ${LogRedaction.redactUrl(urlString)}")
                 Pair(-1, "请求超时")
             }
             // 网络错误（-1）且未达重试上限：退避重试；HTTP 状态码（含 429）直接返回

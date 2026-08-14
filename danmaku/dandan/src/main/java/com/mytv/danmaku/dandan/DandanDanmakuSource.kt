@@ -4,6 +4,7 @@ import com.mytv.core.model.DanmakuAnimeBrief
 import com.mytv.core.model.DanmakuEpisodeRef
 import com.mytv.core.model.DanmakuItem
 import com.mytv.core.model.DanmakuSource
+import com.mytv.core.network.AppLog
 import com.mytv.core.network.SimpleHttpClient
 import org.json.JSONObject
 import java.net.URLEncoder
@@ -64,7 +65,7 @@ class DandanDanmakuSource(
                 )
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLog.e("DandanDanmakuSource", "parse match failed", e)
             emptyList()
         }
     }
@@ -90,7 +91,7 @@ class DandanDanmakuSource(
                 )
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLog.e("DandanDanmakuSource", "parse search failed", e)
             emptyList()
         }
     }
@@ -118,7 +119,7 @@ class DandanDanmakuSource(
                 )
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLog.e("DandanDanmakuSource", "parse episodes failed", e)
             emptyList()
         }
     }
@@ -153,7 +154,7 @@ class DandanDanmakuSource(
                 )
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLog.e("DandanDanmakuSource", "parse comments failed", e)
             emptyList()
         }
     }
