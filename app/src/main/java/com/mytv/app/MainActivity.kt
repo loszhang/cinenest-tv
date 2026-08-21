@@ -3,6 +3,8 @@
 package com.mytv.app
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,6 +34,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.mytv.core.datastore.MediaMatcherConfig
 import com.mytv.core.datastore.MediaMatcherConfigStore
+import com.mytv.core.datastore.ConfigWebServer
+import com.mytv.core.datastore.DialServer
 import com.mytv.core.datastore.SavedServerConfig
 import com.mytv.core.datastore.ServerConfigStore
 import com.mytv.core.datastore.TmdbConfig
@@ -67,6 +72,10 @@ enum class TvDestination(val label: String) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 局域网服务端口随 App 启动常驻：DIAL 设备发现 + 投屏端点随时可用；
+        // 网页配置读写仍需在设置中开启 PIN 会话
+        DialServer.start(applicationContext)
+        ConfigWebServer.start(applicationContext)
         setContent {
             MaterialTheme(colorScheme = MyTvColorScheme) {
                 val context = LocalContext.current
@@ -86,6 +95,22 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 val database = remember { AppDatabase.getInstance(context) }
                 val libraryViewModel = remember { LibraryViewModel(database.mediaDao()) }
+
+                // 投屏监听：收到投屏请求时跳转播放器（已在播放则切换内容）
+                val mainHandler = remember { Handler(Looper.getMainLooper()) }
+                DisposableEffect(navigator) {
+                    ConfigWebServer.onCastRequested = { url, title ->
+                        mainHandler.post {
+                            val target = Screen.Player(
+                                item = MediaItem(id = url, title = title, playPath = url),
+                                fileName = title.ifBlank { null },
+                                filePath = null,
+                            )
+                            if (navigator.current is Screen.Player) navigator.replace(target) else navigator.navigate(target)
+                        }
+                    }
+                    onDispose { ConfigWebServer.onCastRequested = null }
+                }
 
                 when (screen) {
                     // 全屏页：无侧栏
@@ -135,6 +160,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        ConfigWebServer.shutdown()
+        DialServer.stop()
+        super.onDestroy()
     }
 }
 

@@ -343,7 +343,6 @@ private fun OpenListSettings(
 
 @Composable
 private fun WebConfigPanel() {
-    val context = LocalContext.current
     var revision by remember { mutableStateOf(0) }
     val running = remember(revision) { ConfigWebServer.isRunning() }
     val pin = remember(revision) { ConfigWebServer.currentPin() }
@@ -362,11 +361,11 @@ private fun WebConfigPanel() {
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!running) {
-            RowLabel("网页配置默认关闭。开启后在电视上显示 PIN，10 分钟后自动关闭。")
+            RowLabel("网页配置默认关闭。开启后在电视上显示 PIN，10 分钟后自动关闭；投屏功能不受影响。")
             SecondaryActionButton(
                 text = "开启网页配置",
                 onClick = {
-                    ConfigWebServer.start(context)
+                    ConfigWebServer.openSession()
                     revision++
                 },
             )
@@ -380,7 +379,7 @@ private fun WebConfigPanel() {
             SecondaryActionButton(
                 text = "关闭网页配置",
                 onClick = {
-                    ConfigWebServer.stop()
+                    ConfigWebServer.stopSession()
                     revision++
                 },
             )
@@ -529,6 +528,15 @@ private fun TmdbSettings(
                     }
                 },
                 enabled = key.isNotBlank() && !testing,
+            )
+            SecondaryActionButton(
+                text = "刷新网页配置",
+                onClick = {
+                    val latest = tmdbStore.load()
+                    key = latest.apiKey
+                    saved = false
+                    testResult = "✅ 已读取网页保存的配置"
+                },
             )
         }
 

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,16 +31,19 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.mytv.core.datastore.ConfigWebServer
 import com.mytv.core.datastore.SavedServerConfig
 import com.mytv.core.datastore.ServerConfigStore
 import com.mytv.core.designsystem.MyTvColors
 import com.mytv.core.designsystem.PrimaryActionButton
 import com.mytv.core.designsystem.SecondaryActionButton
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
  * 连接向导（ui-wireframes-v1.html #setup，全屏）：
- * 显示名称 / 服务器地址 / 用户名 / 密码 / 默认路径；
+ * 优先支持「手机网页配置」（开启 PIN 会话），也可在电视上直接填写
+ * 显示名称 / 服务器地址 / 用户名 / 密码 / 默认路径。
  * 测试连接通过前「保存并继续」置灰。
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -66,14 +71,16 @@ fun ServerSetupScreen(
     }
 
     val addressFocus = remember { FocusRequester() }
+    val scrollState = rememberScrollState()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MyTvColors.Background)
-            .padding(horizontal = 96.dp, vertical = 64.dp),
+            .verticalScroll(scrollState)
+            .padding(horizontal = 96.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
             "连接 OpenList",
@@ -83,14 +90,101 @@ fun ServerSetupScreen(
         Spacer(Modifier.height(8.dp))
         Text(
             if (isFirstRun) {
-                "首次使用请先连接 OpenList。填写地址并测试通过后即可进入应用。"
+                "首次使用请连接 OpenList。可直接填写，或用手机网页配置更省事。"
             } else {
-                "通过 OpenList 挂载你的网盘。保存并测试成功后即可开始扫描媒体库。"
+                "通过 OpenList 挂载你的网盘。可直接填写，或用手机网页配置。"
             },
             color = MyTvColors.TextMuted,
             style = MaterialTheme.typography.bodyMedium,
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(24.dp))
+
+        // ---- 优先：手机网页配置 ----
+        Column(modifier = Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "用手机配置（推荐）",
+                color = MyTvColors.TextPrimary,
+                style = MaterialTheme.typography.titleMedium,
+            )
+
+            var webRevision by remember { mutableStateOf(0) }
+            val webRunning = remember(webRevision) { ConfigWebServer.isRunning() }
+            val webPin = remember(webRevision) { ConfigWebServer.currentPin() }
+            var webRemaining by remember { mutableStateOf(ConfigWebServer.remainingText()) }
+
+            LaunchedEffect(webRunning, webRevision) {
+                while (ConfigWebServer.isRunning()) {
+                    webRemaining = ConfigWebServer.remainingText()
+                    delay(1_000)
+                    if (!ConfigWebServer.isRunning()) {
+                        webRevision++
+                        break
+                    }
+                }
+            }
+
+            if (!webRunning) {
+                Text(
+                    "开启后在电视上显示 PIN，用手机浏览器访问本机地址填写 OpenList 信息；10 分钟自动关闭。",
+                    color = MyTvColors.TextMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                SecondaryActionButton(
+                    text = "开启网页配置",
+                    onClick = {
+                        ConfigWebServer.openSession()
+                        webRevision++
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                Text(
+                    "访问 PIN  ${webPin ?: "------"}",
+                    color = MyTvColors.TextPrimary,
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Text(
+                    "${ConfigWebServer.statusText()} · $webRemaining",
+                    color = MyTvColors.TextMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    "用手机浏览器访问上方地址，输入 PIN 后填写 OpenList 信息并保存，然后点下方按钮进入应用。",
+                    color = MyTvColors.TextMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    SecondaryActionButton(
+                        text = "关闭",
+                        onClick = {
+                            ConfigWebServer.stopSession()
+                            webRevision++
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    PrimaryActionButton(
+                        text = "已配置完成，进入应用",
+                        onClick = {
+                            if (!configStore.load()?.baseUrl.isNullOrBlank()) {
+                                onDone()
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(36.dp))
+        Text(
+            "或在电视上直接填写",
+            color = MyTvColors.TextMuted,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Spacer(Modifier.height(16.dp))
 
         Column(
             modifier = Modifier.width(520.dp),
@@ -172,7 +266,12 @@ fun ServerSetupScreen(
             is SettingsUiState.Error -> Text(state.message, color = MyTvColors.Danger)
             is SettingsUiState.Success -> Text("登录成功：${state.files.size} 项", color = MyTvColors.Ok)
         }
+        Spacer(Modifier.height(48.dp))
     }
 
-    LaunchedEffect(Unit) { addressFocus.requestFocus() }
+    // 首次进入时滚动到顶部，避免被自动聚焦的输入框顶下去
+    LaunchedEffect(Unit) {
+        scrollState.scrollTo(0)
+        addressFocus.requestFocus()
+    }
 }
